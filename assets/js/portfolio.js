@@ -1123,9 +1123,10 @@ function pfGetBitsyncProfitBreakdown(viewY, viewM) {
   let bitsyncTheme = typeof pjGetTheme === 'function' ? pjGetTheme('bitsync') : {};
   let chartSegments = [
     { key: 'vault', label: 'VAULT 運用益', amount: month.vaultProfit || month.personalOperationProfit, color: bitsyncTheme.accent || '#a855f7' },
-    { key: 'vBonus', label: 'V BONUS', amount: month.vBonusProfit || month.groupOperationProfit, color: bitsyncTheme.accentDeep || '#7e22ce' },
+    { key: 'vaultPoint', label: 'VAULT ポイント運用益', amount: month.vaultPointProfit || 0, color: '#d8b4fe' },
     { key: 'staking', label: 'ステーキング報酬', amount: month.stakingProfit || 0, color: bitsyncTheme.accentGlow || '#c084fc' },
-    { key: 'nBonus', label: 'N BONUS', amount: month.nBonusProfit || month.nftSaleProfit, color: bitsyncTheme.accentLight || '#e9d5ff' }
+    { key: 'nBonus', label: 'N BONUS', amount: month.nBonusProfit || month.nftSaleProfit, color: bitsyncTheme.accentLight || '#e9d5ff' },
+    { key: 'vBonus', label: 'V BONUS', amount: month.vBonusProfit || month.groupOperationProfit, color: bitsyncTheme.accentDeep || '#7e22ce' }
   ];
   return {
     projectKey: 'bitsync',
@@ -1134,6 +1135,7 @@ function pfGetBitsyncProfitBreakdown(viewY, viewM) {
     nftSaleProfit: allTime.nBonusProfit != null ? allTime.nBonusProfit : allTime.nftSaleProfit,
     nBonusProfit: allTime.nBonusProfit != null ? allTime.nBonusProfit : allTime.nftSaleProfit,
     vaultProfit: allTime.vaultProfit != null ? allTime.vaultProfit : allTime.personalOperationProfit,
+    vaultPointProfit: allTime.vaultPointProfit || 0,
     vBonusProfit: allTime.vBonusProfit != null ? allTime.vBonusProfit : allTime.groupOperationProfit,
     stakingProfit: allTime.stakingProfit || 0,
     personalOperatingUsd: personalOperatingUsd,
@@ -1213,12 +1215,14 @@ function pfRenderBitsyncProfitDetailBody(breakdown) {
     '<div class="pfProfitDetailSectionTitle">累計利益内訳</div>' +
     '<div class="pfProfitDetailRow"><span class="pfProfitDetailLabel">VAULT 運用益</span>' +
     '<b class="pfProfitDetailVal">' + pfDisplayUsd(breakdown.vaultProfit, breakdown.vaultProfit > 0) + '</b></div>' +
-    '<div class="pfProfitDetailRow"><span class="pfProfitDetailLabel">V BONUS</span>' +
-    '<b class="pfProfitDetailVal">' + pfDisplayUsd(breakdown.vBonusProfit, breakdown.vBonusProfit > 0) + '</b></div>' +
+    '<div class="pfProfitDetailRow"><span class="pfProfitDetailLabel">VAULT ポイント運用益</span>' +
+    '<b class="pfProfitDetailVal">' + pfDisplayUsd(breakdown.vaultPointProfit, breakdown.vaultPointProfit > 0) + '</b></div>' +
     '<div class="pfProfitDetailRow"><span class="pfProfitDetailLabel">ステーキング報酬</span>' +
     '<b class="pfProfitDetailVal">' + pfDisplayUsd(breakdown.stakingProfit, breakdown.stakingProfit > 0) + '</b></div>' +
     '<div class="pfProfitDetailRow"><span class="pfProfitDetailLabel">N BONUS</span>' +
     '<b class="pfProfitDetailVal">' + pfDisplayUsd(breakdown.nBonusProfit != null ? breakdown.nBonusProfit : breakdown.nftSaleProfit, (breakdown.nBonusProfit != null ? breakdown.nBonusProfit : breakdown.nftSaleProfit) > 0) + '</b></div>' +
+    '<div class="pfProfitDetailRow"><span class="pfProfitDetailLabel">V BONUS</span>' +
+    '<b class="pfProfitDetailVal">' + pfDisplayUsd(breakdown.vBonusProfit, breakdown.vBonusProfit > 0) + '</b></div>' +
     '</section>' + divider + pie + '</div>';
 }
 

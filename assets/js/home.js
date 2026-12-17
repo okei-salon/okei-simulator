@@ -1,5 +1,5 @@
 /* OUKEI HUB Home UI — Ver2.0.7 */
-var HUB_HOME_JS_BUILD = 'Ver2.0.66/Build20261018-v001';
+var HUB_HOME_JS_BUILD = 'Ver2.0.67/Build20261217-v001';
 let homeCalView = { y: new Date().getFullYear(), m: new Date().getMonth() };
 let ramSavePending = null;
 let ramSalesDecreasePending = null;
@@ -200,7 +200,7 @@ var REVENUE_PROJECT_META = {
   orca: { desc: '昨日AI利益＋本日AF収益', ready: true },
   eni: { desc: 'USDT残高と総実績から自動計算', ready: true },
   matrix: { desc: '収益ボーナス・MATRIXボーナス', ready: true },
-  bitsync: { desc: 'VAULT運用益・V BONUS・ステーキング報酬・N BONUS（公式累計）', ready: true },
+  bitsync: { desc: 'VAULT運用益・VAULTポイント運用益・ステーキング報酬・N BONUS・V BONUS（公式累計）', ready: true },
   cary: { desc: 'ブロックチェーン／報酬入力', ready: false }
 };
 
@@ -294,6 +294,7 @@ function getProjectInputSavedTotal(projectKey, entry) {
       if (!ae) return sum;
       if (typeof pdBitsyncAccountRevenueTotal === 'function') return sum + pdBitsyncAccountRevenueTotal(ae);
       return sum + (Number(ae.nftSaleReward) || 0) + (Number(ae.operationReward) || 0) +
+        (Number(ae.vaultPointReward) || 0) +
         (Number(ae.profitBonus) || 0) + (Number(ae.stakingReward) || 0);
     }, 0);
   }
@@ -933,7 +934,7 @@ function getHomeActionPendingText(projectKey, projectName) {
   if (projectKey === 'orca') return projectName + 'の昨日AI利益・本日AF収益を入力してください';
   if (projectKey === 'eni') return projectName + 'の収益を入力してください';
   if (projectKey === 'matrix') return projectName + 'の収益ボーナス・MATRIXボーナスを入力してください';
-  if (projectKey === 'bitsync') return projectName + 'のVAULT運用益・V BONUS・ステーキング報酬・N BONUS（公式累計）を入力してください';
+  if (projectKey === 'bitsync') return projectName + 'のVAULT運用益・VAULTポイント運用益・ステーキング報酬・N BONUS・V BONUS（公式累計）を入力してください';
   if (projectKey === 'cary') return projectName + 'の報酬を入力してください';
   return projectName + 'の収益を入力してください';
 }

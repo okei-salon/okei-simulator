@@ -1728,9 +1728,10 @@ function pdSaveMatrixPerformanceEntry(dateKey, accountId, accountName, revenueBo
 /** BITSYNC revenue field defs — display order for input / manage / portfolio */
 var PD_BITSYNC_REVENUE_FIELDS = [
   { dailyKey: 'operationReward', cumKey: 'operationRewardCumulative', label: 'VAULT 運用益', shortLabel: 'VAULT' },
-  { dailyKey: 'profitBonus', cumKey: 'profitBonusCumulative', label: 'V BONUS', shortLabel: 'V BONUS' },
+  { dailyKey: 'vaultPointReward', cumKey: 'vaultPointRewardCumulative', label: 'VAULT ポイント運用益', shortLabel: 'VAULTポイント' },
   { dailyKey: 'stakingReward', cumKey: 'stakingRewardCumulative', label: 'ステーキング報酬', shortLabel: 'ステーキング' },
-  { dailyKey: 'nftSaleReward', cumKey: 'nftSaleRewardCumulative', label: 'N BONUS', shortLabel: 'N BONUS' }
+  { dailyKey: 'nftSaleReward', cumKey: 'nftSaleRewardCumulative', label: 'N BONUS', shortLabel: 'N BONUS' },
+  { dailyKey: 'profitBonus', cumKey: 'profitBonusCumulative', label: 'V BONUS', shortLabel: 'V BONUS' }
 ];
 
 function pdNormalizeBitsyncValue(value) {
@@ -1769,18 +1770,17 @@ function pdIsBitsyncAccountEntryPresent(ae) {
   if (ae.savedAt != null) return true;
   if (pdIsBitsyncCumulativeModeEntry(ae)) return true;
   return ae.nftSaleReward != null || ae.operationReward != null ||
-    ae.profitBonus != null || ae.stakingReward != null || ae.total != null;
+    ae.vaultPointReward != null || ae.profitBonus != null || ae.stakingReward != null || ae.total != null;
 }
 
 function pdBitsyncAccountRevenueTotal(ae) {
   if (!ae) return 0;
   if (ae.total != null && ae.total !== '') return pdRound(Number(ae.total) || 0);
-  return pdRound(
-    pdNormalizeBitsyncValue(ae.operationReward) +
-    pdNormalizeBitsyncValue(ae.profitBonus) +
-    pdNormalizeBitsyncValue(ae.stakingReward) +
-    pdNormalizeBitsyncValue(ae.nftSaleReward)
-  );
+  let sum = 0;
+  PD_BITSYNC_REVENUE_FIELDS.forEach(function (f) {
+    sum += pdNormalizeBitsyncValue(ae[f.dailyKey]);
+  });
+  return pdRound(sum);
 }
 
 function pdGetBitsyncPreviousCumulativeEntry(accountId, dateKey) {
@@ -1809,8 +1809,8 @@ function pdReadBitsyncCumulativesFromEntry(ae) {
 
 /**
  * Parse raw cumulative inputs. Rejects negatives / non-numeric.
- * raw keys: operationRewardCumulative, profitBonusCumulative,
- *           stakingRewardCumulative, nftSaleRewardCumulative
+ * raw keys: operationRewardCumulative, vaultPointRewardCumulative,
+ *           stakingRewardCumulative, nftSaleRewardCumulative, profitBonusCumulative
  */
 function pdParseBitsyncCumulativeRaw(raw) {
   raw = raw || {};
@@ -1861,9 +1861,17 @@ function pdCalcBitsyncDailyMetrics(accountId, dateKey, cumulatives) {
       daily[f.dailyKey] = pdRound(cur - prevVal);
     }
   });
-  let total = pdRound(
-    daily.operationReward + daily.profitBonus + daily.stakingReward + daily.nftSaleReward
-  );
+  let total = 0;
+  PD_BITSYNC_REVENUE_FIELDS.forEach(function (f) {
+    let n = Number(daily[f.dailyKey]);
+    if (!isFinite(n)) n = 0;
+    total += n;
+  });
+  total = pdRound(total);
+  let storedCums = {};
+  PD_BITSYNC_REVENUE_FIELDS.forEach(function (f) {
+    storedCums[f.cumKey] = pdNormalizeBitsyncValue(cumulatives[f.cumKey]);
+  });
   return {
     isBaseline: isBaseline,
     hasDecrease: decreases.length > 0,
@@ -1872,12 +1880,7 @@ function pdCalcBitsyncDailyMetrics(accountId, dateKey, cumulatives) {
     previous: prev ? prev.entry : null,
     daily: daily,
     total: isBaseline ? 0 : total,
-    cumulatives: {
-      operationRewardCumulative: pdNormalizeBitsyncValue(cumulatives.operationRewardCumulative),
-      profitBonusCumulative: pdNormalizeBitsyncValue(cumulatives.profitBonusCumulative),
-      stakingRewardCumulative: pdNormalizeBitsyncValue(cumulatives.stakingRewardCumulative),
-      nftSaleRewardCumulative: pdNormalizeBitsyncValue(cumulatives.nftSaleRewardCumulative)
-    }
+    cumulatives: storedCums
   };
 }
 
@@ -1988,10 +1991,9 @@ function pdApplyBitsyncAccountComputedFromCumulatives(accountId, dateKey, ae) {
   let missing = PD_BITSYNC_REVENUE_FIELDS.some(function (f) { return cums[f.cumKey] == null; });
   if (missing) return ae;
   let calc = pdCalcBitsyncDailyMetrics(accountId, dateKey, cums);
-  ae.operationReward = calc.daily.operationReward;
-  ae.profitBonus = calc.daily.profitBonus;
-  ae.stakingReward = calc.daily.stakingReward;
-  ae.nftSaleReward = calc.daily.nftSaleReward;
+  PD_BITSYNC_REVENUE_FIELDS.forEach(function (f) {
+    ae[f.dailyKey] = calc.daily[f.dailyKey];
+  });
   ae.total = calc.total;
   ae.isBaseline = !!calc.isBaseline;
   ae.inputMode = 'cumulative';
@@ -2040,22 +2042,19 @@ function pdSaveBitsyncPerformanceEntry(dateKey, accountId, accountName, nftSaleR
     let calc = preview.calc;
     let entry = pdGetRevenueEntryRaw(dateKey) || {};
     entry.bitsyncAccounts = entry.bitsyncAccounts || {};
-    entry.bitsyncAccounts[accountId] = pdStampAccountRevision({
+    let savedAe = {
       accountId: accountId,
       accountName: accountName || accountId,
-      operationRewardCumulative: calc.cumulatives.operationRewardCumulative,
-      profitBonusCumulative: calc.cumulatives.profitBonusCumulative,
-      stakingRewardCumulative: calc.cumulatives.stakingRewardCumulative,
-      nftSaleRewardCumulative: calc.cumulatives.nftSaleRewardCumulative,
-      operationReward: calc.daily.operationReward,
-      profitBonus: calc.daily.profitBonus,
-      stakingReward: calc.daily.stakingReward,
-      nftSaleReward: calc.daily.nftSaleReward,
       total: calc.total,
       inputMode: 'cumulative',
       isBaseline: !!calc.isBaseline,
       savedAt: new Date().toLocaleString()
+    };
+    PD_BITSYNC_REVENUE_FIELDS.forEach(function (f) {
+      savedAe[f.cumKey] = calc.cumulatives[f.cumKey];
+      savedAe[f.dailyKey] = calc.daily[f.dailyKey];
     });
+    entry.bitsyncAccounts[accountId] = pdStampAccountRevision(savedAe);
     entry = pdRecalculateRevenueEntry(entry, dateKey);
     pdWriteRevenueEntry(dateKey, entry);
     pdRecalculateBitsyncAccountFrom(accountId, dateKey);

@@ -145,9 +145,10 @@ function bitsyncRevenueFieldDefs() {
   }
   return [
     { dailyKey: 'operationReward', cumKey: 'operationRewardCumulative', label: 'VAULT 運用益' },
-    { dailyKey: 'profitBonus', cumKey: 'profitBonusCumulative', label: 'V BONUS' },
+    { dailyKey: 'vaultPointReward', cumKey: 'vaultPointRewardCumulative', label: 'VAULT ポイント運用益' },
     { dailyKey: 'stakingReward', cumKey: 'stakingRewardCumulative', label: 'ステーキング報酬' },
-    { dailyKey: 'nftSaleReward', cumKey: 'nftSaleRewardCumulative', label: 'N BONUS' }
+    { dailyKey: 'nftSaleReward', cumKey: 'nftSaleRewardCumulative', label: 'N BONUS' },
+    { dailyKey: 'profitBonus', cumKey: 'profitBonusCumulative', label: 'V BONUS' }
   ];
 }
 
@@ -195,6 +196,7 @@ function renderBitsyncInputAccountCard(acc, existing) {
   let fieldsHtml = bitsyncRevenueFieldDefs().map(function (f) {
     let cumVal = '';
     if (ae && ae[f.cumKey] != null && ae[f.cumKey] !== '') cumVal = ae[f.cumKey];
+    let shown = cumVal === '' || cumVal == null ? '' : String(cumVal);
     let inputId = bitsyncFieldInputId(f.cumKey, acc.id);
     let hint = bitsyncPrevHintForField(acc.id, f.cumKey, dateKey);
     return '<div class="ramInputRow ramInputRow--main">' +
@@ -202,7 +204,7 @@ function renderBitsyncInputAccountCard(acc, existing) {
       '<div class="ramInputField ramInputField--hero">' +
       '<input type="number" step="0.01" min="0" id="' + inputId +
       '" class="ramInputMain bitsyncCumInput" data-cum-key="' + esc(f.cumKey) +
-      '" data-acc="' + esc(acc.id) + '" inputmode="decimal" value="' + esc(cumVal) + '">' +
+      '" data-acc="' + esc(acc.id) + '" inputmode="decimal" value="' + esc(shown) + '">' +
       '<span class="ramInputUnit">USDT</span>' +
       '<span class="ramInputHint">' + esc(hint) + '</span>' +
       '</div></div>';
@@ -236,7 +238,7 @@ function bitsyncReadAccountValues(accountId) {
   return out;
 }
 
-/** Build cumulatives for preview only when all 4 fields are valid non-negative numbers. */
+/** Build cumulatives for preview only when all 5 fields are valid non-negative numbers. */
 function bitsyncReadCumulativesForPreview(accountId) {
   let vals = bitsyncReadAccountValues(accountId);
   let cumulatives = {};
@@ -374,7 +376,7 @@ function bitsyncConfirmCumulativeSave(accountId, dateKey, cumulatives) {
     }
     if (preview.reason === 'invalid') {
       let labels = (preview.errors || []).map(function (e) { return e.label || e.field; });
-      alert('累計額は0以上の数値で、4項目すべて入力してください。\n' + labels.join(' / '));
+      alert('累計額は0以上の数値で、5項目すべて入力してください。\n' + labels.join(' / '));
       return { ok: false, preview: preview };
     }
     alert('保存できませんでした。入力内容を確認してください。');
@@ -433,12 +435,10 @@ function persistBitsyncRevenueEntry(bitsyncAccounts) {
   }
   Object.keys(bitsyncAccounts).forEach(function (accountId) {
     let vals = bitsyncAccounts[accountId];
-    let cumulatives = {
-      operationRewardCumulative: vals.operationRewardCumulative,
-      profitBonusCumulative: vals.profitBonusCumulative,
-      stakingRewardCumulative: vals.stakingRewardCumulative,
-      nftSaleRewardCumulative: vals.nftSaleRewardCumulative
-    };
+    let cumulatives = {};
+    bitsyncRevenueFieldDefs().forEach(function (f) {
+      cumulatives[f.cumKey] = vals[f.cumKey];
+    });
     let gate = bitsyncConfirmCumulativeSave(accountId, dateKey, cumulatives);
     if (!gate.ok) {
       let err = new Error('bitsync-save-cancelled');

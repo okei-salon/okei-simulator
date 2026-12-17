@@ -1,5 +1,5 @@
 {
-  "minPassed": 867,
-  "note": "Baseline after BITSYNC ENI-like cumulative UI (USDT units, prev hints, live today profit preview). verify:release Passed 867.",
-  "updatedAt": "2026-10-18"
+  "minPassed": 871,
+  "note": "Baseline after BITSYNC VAULT point profit field and 5-field daily delta. verify:release Passed 871.",
+  "updatedAt": "2026-12-17"
 }

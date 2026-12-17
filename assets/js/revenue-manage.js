@@ -27,9 +27,10 @@ var RM_ACCOUNT_DETAIL_DEFS = {
   ],
   bitsync: [
     { key: 'operationReward', label: 'VAULT 運用益' },
-    { key: 'profitBonus', label: 'V BONUS' },
+    { key: 'vaultPointReward', label: 'VAULT ポイント運用益' },
     { key: 'stakingReward', label: 'ステーキング報酬' },
     { key: 'nftSaleReward', label: 'N BONUS' },
+    { key: 'profitBonus', label: 'V BONUS' },
     { key: 'total', label: '合計' }
   ]
 };
@@ -343,16 +344,19 @@ function rmReadStoredEntryValues(projectKey, accountId, dateKey) {
     let ae = entry.bitsyncAccounts[accountId];
     return {
       operationReward: ae.operationReward != null ? Number(ae.operationReward) : 0,
+      vaultPointReward: ae.vaultPointReward != null ? Number(ae.vaultPointReward) : 0,
       profitBonus: ae.profitBonus != null ? Number(ae.profitBonus) : 0,
       stakingReward: ae.stakingReward != null ? Number(ae.stakingReward) : 0,
       nftSaleReward: ae.nftSaleReward != null ? Number(ae.nftSaleReward) : 0,
       operationRewardCumulative: ae.operationRewardCumulative != null ? Number(ae.operationRewardCumulative) : '',
+      vaultPointRewardCumulative: ae.vaultPointRewardCumulative != null ? Number(ae.vaultPointRewardCumulative) : '',
       profitBonusCumulative: ae.profitBonusCumulative != null ? Number(ae.profitBonusCumulative) : '',
       stakingRewardCumulative: ae.stakingRewardCumulative != null ? Number(ae.stakingRewardCumulative) : '',
       nftSaleRewardCumulative: ae.nftSaleRewardCumulative != null ? Number(ae.nftSaleRewardCumulative) : '',
       total: typeof pdBitsyncAccountRevenueTotal === 'function'
         ? pdBitsyncAccountRevenueTotal(ae)
         : ((Number(ae.nftSaleReward) || 0) + (Number(ae.operationReward) || 0) +
+          (Number(ae.vaultPointReward) || 0) +
           (Number(ae.profitBonus) || 0) + (Number(ae.stakingReward) || 0))
     };
   } else if (entry.accounts && entry.accounts[accountId]) {
@@ -631,7 +635,7 @@ function rmBitsyncPrevHint(accountId, dateVal, cumKey) {
 }
 
 function rmBitsyncCumField(label, id, value, prevHint) {
-  let v = value != null && value !== '' ? value : '';
+  let v = value != null && value !== '' ? String(value) : '';
   return '<label class="pfEntryLabel" for="' + id + '">' + label + '</label>' +
     '<div class="rmBitsyncCumField">' +
     '<input type="number" id="' + id + '" class="pfEntryInput rmBitsyncCumInput" min="0" step="0.01" value="' + v + '">' +
@@ -651,9 +655,10 @@ function rmUpdateBitsyncDerivedPreview() {
     : (typeof todayKey === 'function' ? todayKey() : '');
   let fields = [
     { id: 'rmEntryBitsyncVaultCum', cumKey: 'operationRewardCumulative' },
-    { id: 'rmEntryBitsyncVBonusCum', cumKey: 'profitBonusCumulative' },
+    { id: 'rmEntryBitsyncVaultPointCum', cumKey: 'vaultPointRewardCumulative' },
     { id: 'rmEntryBitsyncStakeCum', cumKey: 'stakingRewardCumulative' },
-    { id: 'rmEntryBitsyncNBonusCum', cumKey: 'nftSaleRewardCumulative' }
+    { id: 'rmEntryBitsyncNBonusCum', cumKey: 'nftSaleRewardCumulative' },
+    { id: 'rmEntryBitsyncVBonusCum', cumKey: 'profitBonusCumulative' }
   ];
   let cumulatives = {};
   let incomplete = false;
@@ -695,7 +700,7 @@ function rmUpdateBitsyncDerivedPreview() {
 }
 
 function rmBindBitsyncPreviewListeners() {
-  ['rmEntryBitsyncVaultCum', 'rmEntryBitsyncVBonusCum', 'rmEntryBitsyncStakeCum', 'rmEntryBitsyncNBonusCum', 'rmEntryDate']
+  ['rmEntryBitsyncVaultCum', 'rmEntryBitsyncVaultPointCum', 'rmEntryBitsyncStakeCum', 'rmEntryBitsyncNBonusCum', 'rmEntryBitsyncVBonusCum', 'rmEntryDate']
     .forEach(function (id) {
       let el = document.getElementById(id);
       if (!el || el.dataset.rmBitsyncBound === '1') return;
@@ -710,6 +715,8 @@ function rmOpenBitsyncRevenueEntryModal(accountId, accountName, dateVal) {
   let stored = rmReadStoredEntryValues('bitsync', accountId, dateVal);
   let vaultCum = stored.operationRewardCumulative !== '' && stored.operationRewardCumulative != null
     ? stored.operationRewardCumulative : '';
+  let vaultPointCum = stored.vaultPointRewardCumulative !== '' && stored.vaultPointRewardCumulative != null
+    ? stored.vaultPointRewardCumulative : '';
   let vBonusCum = stored.profitBonusCumulative !== '' && stored.profitBonusCumulative != null
     ? stored.profitBonusCumulative : '';
   let stakeCum = stored.stakingRewardCumulative !== '' && stored.stakingRewardCumulative != null
@@ -725,12 +732,14 @@ function rmOpenBitsyncRevenueEntryModal(accountId, accountName, dateVal) {
     '<p class="help">公式ダッシュボードの累計額を入力してください。本日の収益は前回累計との差額合計です。</p>' +
     rmBitsyncCumField('VAULT 運用益', 'rmEntryBitsyncVaultCum', vaultCum,
       rmBitsyncPrevHint(accountId, dateVal, 'operationRewardCumulative')) +
-    rmBitsyncCumField('V BONUS', 'rmEntryBitsyncVBonusCum', vBonusCum,
-      rmBitsyncPrevHint(accountId, dateVal, 'profitBonusCumulative')) +
+    rmBitsyncCumField('VAULT ポイント運用益', 'rmEntryBitsyncVaultPointCum', vaultPointCum,
+      rmBitsyncPrevHint(accountId, dateVal, 'vaultPointRewardCumulative')) +
     rmBitsyncCumField('ステーキング報酬', 'rmEntryBitsyncStakeCum', stakeCum,
       rmBitsyncPrevHint(accountId, dateVal, 'stakingRewardCumulative')) +
     rmBitsyncCumField('N BONUS', 'rmEntryBitsyncNBonusCum', nBonusCum,
       rmBitsyncPrevHint(accountId, dateVal, 'nftSaleRewardCumulative')) +
+    rmBitsyncCumField('V BONUS', 'rmEntryBitsyncVBonusCum', vBonusCum,
+      rmBitsyncPrevHint(accountId, dateVal, 'profitBonusCumulative')) +
     '<div class="rmBitsyncTodayRow"><span class="rmBitsyncTodayLabel">本日の収益</span>' +
     '<b class="rmBitsyncTodayVal ramInputVal--gold" id="rmBitsyncDailyProfit">—</b></div>' +
     '<p class="pfEntryHelp" id="rmBitsyncDailyProfitHint"></p>';
@@ -746,6 +755,7 @@ function rmSaveBitsyncRevenueEntry() {
   let dateEl = document.getElementById('rmEntryDate');
   let accountIdEl = document.getElementById('rmEntryAccountId');
   let vaultEl = document.getElementById('rmEntryBitsyncVaultCum');
+  let vaultPointEl = document.getElementById('rmEntryBitsyncVaultPointCum');
   let vBonusEl = document.getElementById('rmEntryBitsyncVBonusCum');
   let stakeEl = document.getElementById('rmEntryBitsyncStakeCum');
   let nBonusEl = document.getElementById('rmEntryBitsyncNBonusCum');
@@ -763,6 +773,7 @@ function rmSaveBitsyncRevenueEntry() {
 
   let cumulatives = {
     operationRewardCumulative: vaultEl ? vaultEl.value : '',
+    vaultPointRewardCumulative: vaultPointEl ? vaultPointEl.value : '',
     profitBonusCumulative: vBonusEl ? vBonusEl.value : '',
     stakingRewardCumulative: stakeEl ? stakeEl.value : '',
     nftSaleRewardCumulative: nBonusEl ? nBonusEl.value : ''
@@ -787,7 +798,7 @@ function rmSaveBitsyncRevenueEntry() {
         return;
       }
       if (preview.reason === 'invalid') {
-        alert('累計額は0以上の数値で、4項目すべて入力してください。');
+        alert('累計額は0以上の数値で、5項目すべて入力してください。');
         return;
       }
       alert('保存できませんでした。入力内容を確認してください。');
@@ -1230,6 +1241,7 @@ function rmGetAccountDirectAmount(entry, projectKey, accountId, dateKey) {
         !pdIsBitsyncAccountEntryPresent(ae)) return null;
     if (typeof pdBitsyncAccountRevenueTotal === 'function') return pdBitsyncAccountRevenueTotal(ae);
     return Math.round(((Number(ae.nftSaleReward) || 0) + (Number(ae.operationReward) || 0) +
+      (Number(ae.vaultPointReward) || 0) +
       (Number(ae.profitBonus) || 0) + (Number(ae.stakingReward) || 0)) * 100) / 100;
   }
   if (projectKey === 'cary' && typeof getCaryAccountEntry === 'function') {
@@ -1467,9 +1479,11 @@ function rmGetAccountBreakdown(projectKey, accountId, y, m, d) {
           let total = typeof pdBitsyncAccountRevenueTotal === 'function'
             ? pdBitsyncAccountRevenueTotal(ae)
             : ((Number(ae.nftSaleReward) || 0) + (Number(ae.operationReward) || 0) +
+              (Number(ae.vaultPointReward) || 0) +
               (Number(ae.profitBonus) || 0) + (Number(ae.stakingReward) || 0));
           return {
             operationReward: ae.operationReward != null ? Number(ae.operationReward) : 0,
+            vaultPointReward: ae.vaultPointReward != null ? Number(ae.vaultPointReward) : 0,
             profitBonus: ae.profitBonus != null ? Number(ae.profitBonus) : 0,
             stakingReward: ae.stakingReward != null ? Number(ae.stakingReward) : 0,
             nftSaleReward: ae.nftSaleReward != null ? Number(ae.nftSaleReward) : 0,

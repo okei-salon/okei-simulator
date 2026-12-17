@@ -162,6 +162,7 @@ function bitsyncAccumulateAccountProfit(ae, totals) {
       !pdIsBitsyncAccountEntryPresent(ae)) return false;
   // Daily revenue keys (legacy + cumulative modes share these)
   totals.vaultProfit += Number(ae.operationReward) || 0;
+  totals.vaultPointProfit += Number(ae.vaultPointReward) || 0;
   totals.vBonusProfit += Number(ae.profitBonus) || 0;
   totals.stakingProfit += Number(ae.stakingReward) || 0;
   totals.nBonusProfit += Number(ae.nftSaleReward) || 0;
@@ -174,6 +175,7 @@ function bitsyncAccumulateAccountProfit(ae, totals) {
 
 function bitsyncRoundProfitBreakdown(totals) {
   totals.vaultProfit = Math.round(totals.vaultProfit * 100) / 100;
+  totals.vaultPointProfit = Math.round(totals.vaultPointProfit * 100) / 100;
   totals.vBonusProfit = Math.round(totals.vBonusProfit * 100) / 100;
   totals.stakingProfit = Math.round(totals.stakingProfit * 100) / 100;
   totals.nBonusProfit = Math.round(totals.nBonusProfit * 100) / 100;
@@ -181,10 +183,10 @@ function bitsyncRoundProfitBreakdown(totals) {
   totals.personalOperationProfit = Math.round(totals.personalOperationProfit * 100) / 100;
   totals.groupOperationProfit = Math.round(totals.groupOperationProfit * 100) / 100;
   totals.operationProfit = Math.round(
-    (totals.vaultProfit + totals.vBonusProfit + totals.stakingProfit) * 100
+    (totals.vaultProfit + totals.vaultPointProfit + totals.vBonusProfit + totals.stakingProfit) * 100
   ) / 100;
   totals.totalProfit = Math.round(
-    (totals.vaultProfit + totals.vBonusProfit + totals.stakingProfit + totals.nBonusProfit) * 100
+    (totals.vaultProfit + totals.vaultPointProfit + totals.vBonusProfit + totals.stakingProfit + totals.nBonusProfit) * 100
   ) / 100;
   return totals;
 }
@@ -192,6 +194,7 @@ function bitsyncRoundProfitBreakdown(totals) {
 function bitsyncEmptyProfitBreakdown() {
   return {
     vaultProfit: 0,
+    vaultPointProfit: 0,
     vBonusProfit: 0,
     stakingProfit: 0,
     nBonusProfit: 0,

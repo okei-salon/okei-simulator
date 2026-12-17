@@ -59,8 +59,9 @@ assert('bitsync card tap hint', portfolio.includes('pfProjectCardHint') &&
   portfolio.includes('タップで利益構成・月利詳細'));
 assert('bitsync cumulative save helpers', pd.includes('pdCalcBitsyncDailyMetrics') &&
   pd.includes('pdPreviewBitsyncCumulativeSave') && pd.includes('stakingRewardCumulative'));
-assert('bitsync 4 revenue field defs', pd.includes('VAULT 運用益') && pd.includes('V BONUS') &&
-  pd.includes('ステーキング報酬') && pd.includes('N BONUS'));
+assert('bitsync 5 revenue field defs', pd.includes('VAULT 運用益') && pd.includes('VAULT ポイント運用益') &&
+  pd.includes('ステーキング報酬') && pd.includes('N BONUS') && pd.includes('V BONUS') &&
+  pd.includes('vaultPointRewardCumulative'));
 const themeJs = readFileSync(path.join(root, 'assets/js/project-theme.js'), 'utf8');
 assert('bitsync theme purple', themeJs.includes("bitsync: {") &&
   themeJs.includes("accent: '#a855f7'") && themeJs.includes("chart: '#a855f7'"));
@@ -73,9 +74,10 @@ assert('matrix save closes modal via hubFinish', matrixInput.includes('hubFinish
 assert('bitsync allocation uses total investment', portfolio.includes('bitsyncGetProjectTotalInvestment'));
 assert('bitsync icon registry + PNG', icons.includes("bitsync: { file: 'bitsync.png'"));
 assert('bitsyncAccounts in hub merge keys', hub.includes("'bitsyncAccounts'"));
-assert('bitsync input field order', bitsyncInput.indexOf('VAULT 運用益') < bitsyncInput.indexOf('V BONUS') &&
-  bitsyncInput.indexOf('V BONUS') < bitsyncInput.indexOf('ステーキング報酬') &&
-  bitsyncInput.indexOf('ステーキング報酬') < bitsyncInput.indexOf('N BONUS'));
+assert('bitsync input field order', bitsyncInput.indexOf('VAULT 運用益') < bitsyncInput.indexOf('VAULT ポイント運用益') &&
+  bitsyncInput.indexOf('VAULT ポイント運用益') < bitsyncInput.indexOf('ステーキング報酬') &&
+  bitsyncInput.indexOf('ステーキング報酬') < bitsyncInput.indexOf('N BONUS') &&
+  bitsyncInput.indexOf('N BONUS') < bitsyncInput.indexOf('V BONUS'));
 assert('bitsync no official placeholder', !bitsyncInput.includes('公式の累計額'));
 assert('bitsync USDT unit on fields', bitsyncInput.includes("ramInputUnit\">USDT") || bitsyncInput.includes("ramInputUnit'>USDT"));
 assert('bitsync today profit preview row', bitsyncInput.includes('本日の収益') &&
@@ -208,13 +210,15 @@ try {
       title: document.getElementById('modalTitle') ? document.getElementById('modalTitle').textContent : '',
       hasNameInput: !!document.getElementById('bitsyncNewAccountName'),
       hasVault: hasCum('operationRewardCumulative'),
+      hasVaultPoint: hasCum('vaultPointRewardCumulative'),
       hasVBonus: hasCum('profitBonusCumulative'),
       hasStaking: hasCum('stakingRewardCumulative'),
       hasNBonus: hasCum('nftSaleRewardCumulative'),
       labelOrderOk: body.indexOf('VAULT 運用益') >= 0 &&
-        body.indexOf('VAULT 運用益') < body.indexOf('V BONUS') &&
-        body.indexOf('V BONUS') < body.indexOf('ステーキング報酬') &&
-        body.indexOf('ステーキング報酬') < body.indexOf('N BONUS'),
+        body.indexOf('VAULT 運用益') < body.indexOf('VAULT ポイント運用益') &&
+        body.indexOf('VAULT ポイント運用益') < body.indexOf('ステーキング報酬') &&
+        body.indexOf('ステーキング報酬') < body.indexOf('N BONUS') &&
+        body.indexOf('N BONUS') < body.indexOf('V BONUS'),
       noOfficialPlaceholder: html.indexOf('公式の累計額') < 0 &&
         !(accId && document.getElementById('bitsyncCum_operationRewardCumulative_' + accId) &&
           document.getElementById('bitsyncCum_operationRewardCumulative_' + accId).getAttribute('placeholder')),
@@ -235,10 +239,11 @@ try {
   assert('BITSYNC input title', bitsyncUi.title.indexOf('BITSYNC') >= 0, bitsyncUi.title);
   assert('BITSYNC no daily name field on input', !bitsyncUi.hasNameInput);
   assert('BITSYNC VAULT cumulative field', bitsyncUi.hasVault);
+  assert('BITSYNC VAULT point cumulative field', bitsyncUi.hasVaultPoint);
   assert('BITSYNC V BONUS cumulative field', bitsyncUi.hasVBonus);
   assert('BITSYNC staking cumulative field', bitsyncUi.hasStaking);
   assert('BITSYNC N BONUS cumulative field', bitsyncUi.hasNBonus);
-  assert('BITSYNC 4-field display order', bitsyncUi.labelOrderOk);
+  assert('BITSYNC 5-field display order', bitsyncUi.labelOrderOk);
   assert('BITSYNC no official placeholder', bitsyncUi.noOfficialPlaceholder);
   assert('BITSYNC USDT unit visible', bitsyncUi.hasUsdtUnit);
   assert('BITSYNC previous cumulative hint', bitsyncUi.hasPrevHint);
@@ -254,6 +259,7 @@ try {
   if (bitsyncUi.accId) {
     const id = bitsyncUi.accId;
     await page.fill('#bitsyncCum_operationRewardCumulative_' + id, '100');
+    await page.fill('#bitsyncCum_vaultPointRewardCumulative_' + id, '0');
     await page.fill('#bitsyncCum_profitBonusCumulative_' + id, '50');
     await page.fill('#bitsyncCum_stakingRewardCumulative_' + id, '25');
     await page.fill('#bitsyncCum_nftSaleRewardCumulative_' + id, '200');
@@ -339,6 +345,7 @@ try {
       isBaseline: ae.isBaseline,
       inputMode: ae.inputMode,
       vaultCum: ae.operationRewardCumulative,
+      vaultPointCum: ae.vaultPointRewardCumulative,
       vBonusCum: ae.profitBonusCumulative,
       stakeCum: ae.stakingRewardCumulative,
       nBonusCum: ae.nftSaleRewardCumulative,
@@ -352,7 +359,7 @@ try {
   });
   assert('BITSYNC first save is baseline total 0', saved && Number(saved.total) === 0 && saved.isBaseline === true, JSON.stringify(saved));
   assert('BITSYNC first save stores cumulatives', saved &&
-    Number(saved.vaultCum) === 100 && Number(saved.vBonusCum) === 50 &&
+    Number(saved.vaultCum) === 100 && Number(saved.vaultPointCum) === 0 && Number(saved.vBonusCum) === 50 &&
     Number(saved.stakeCum) === 25 && Number(saved.nBonusCum) === 200, JSON.stringify(saved));
   assert('BITSYNC first save daily zeros', saved &&
     Number(saved.vault) === 0 && Number(saved.vBonus) === 0 &&
@@ -365,11 +372,12 @@ try {
     const out = {};
     const accA = 'bs-calc-a';
     const accB = 'bs-calc-b';
-    const cum = (v, b, s, n) => ({
+    const cum = (v, b, s, n, p) => ({
       operationRewardCumulative: v,
       profitBonusCumulative: b,
       stakingRewardCumulative: s,
-      nftSaleRewardCumulative: n
+      nftSaleRewardCumulative: n,
+      vaultPointRewardCumulative: p == null ? 0 : p
     });
     // preserve investment accounts from UI test; use separate revenue log keys
     const preservedInv = (settings.bitsyncInputAccounts || []).slice();
@@ -461,6 +469,37 @@ try {
     pdSaveBitsyncPerformanceEntry('2026-10-16', accB, 'calc-b', cum(1000, 0, 0, 0));
     pdSaveBitsyncPerformanceEntry('2026-10-18', accB, 'calc-b', cum(1005, 0, 0, 0));
     out.accB18 = settings.revenueLog['2026-10-18'].bitsyncAccounts[accB].total;
+    const accP = 'bs-calc-point';
+    settings.bitsyncInputAccounts = (settings.bitsyncInputAccounts || []).concat([
+      { id: accP, username: 'calc-point', name: 'calc-point', startDate: '2026/11/01', nftPurchaseRecords: [], operatingRecords: [] }
+    ]);
+    const oldDay = {
+      accountId: accP,
+      operationReward: 4,
+      profitBonus: 1,
+      stakingReward: 2,
+      nftSaleReward: 3,
+      operationRewardCumulative: 40,
+      profitBonusCumulative: 10,
+      stakingRewardCumulative: 20,
+      nftSaleRewardCumulative: 30,
+      total: 10,
+      inputMode: 'cumulative'
+    };
+    settings.revenueLog['2026-11-01'] = {
+      bitsyncAccounts: { [accP]: JSON.parse(JSON.stringify(oldDay)) },
+      bitsync: 10
+    };
+    const oldBefore = JSON.stringify(settings.revenueLog['2026-11-01'].bitsyncAccounts[accP]);
+    pdSaveBitsyncPerformanceEntry('2026-11-02', accP, 'calc-point', cum(40, 10, 20, 30, 8));
+    const d1102 = settings.revenueLog['2026-11-02'].bitsyncAccounts[accP];
+    out.oldUnchanged = oldBefore === JSON.stringify(settings.revenueLog['2026-11-01'].bitsyncAccounts[accP]);
+    out.pointFromMissingPrev = d1102.vaultPointReward;
+    out.pointFromMissingTotal = d1102.total;
+    pdSaveBitsyncPerformanceEntry('2026-11-03', accP, 'calc-point', cum(40, 10, 20, 30, 15));
+    const d1103 = settings.revenueLog['2026-11-03'].bitsyncAccounts[accP];
+    out.pointNextDelta = d1103.vaultPointReward;
+    out.pointNextTotal = d1103.total;
     out.accA18Still = settings.revenueLog['2026-10-18'].bitsyncAccounts[accA]
       ? settings.revenueLog['2026-10-18'].bitsyncAccounts[accA].total
       : null;
@@ -505,6 +544,9 @@ try {
   assert('calc inconsistency rejected', calcSuite.inconsistOk === false && calcSuite.inconsistReason === 'inconsistency', JSON.stringify(calcSuite));
   assert('calc legacy history preserved', calcSuite.legacyUnchanged === true && calcSuite.legacyTotal === 103, JSON.stringify(calcSuite));
   assert('calc multi-account B delta 5', calcSuite.accB18 === 5, JSON.stringify(calcSuite));
+  assert('calc old day without vault point stays unchanged', calcSuite.oldUnchanged === true, JSON.stringify(calcSuite));
+  assert('calc missing previous vault point counts as 0', calcSuite.pointFromMissingPrev === 8 && calcSuite.pointFromMissingTotal === 8, JSON.stringify(calcSuite));
+  assert('calc vault point next-day delta', calcSuite.pointNextDelta === 7 && calcSuite.pointNextTotal === 7, JSON.stringify(calcSuite));
   assert('calc staking in portfolio breakdown', calcSuite.pfStake >= 10 && calcSuite.pfNBonus >= 100, JSON.stringify(calcSuite));
 
   await page.evaluate(() => {
@@ -591,6 +633,7 @@ try {
     let text = content ? content.textContent || '' : '';
     return {
       hasVault: text.indexOf('VAULT 運用益') >= 0,
+      hasVaultPoint: text.indexOf('VAULT ポイント運用益') >= 0,
       hasVBonus: text.indexOf('V BONUS') >= 0,
       hasStaking: text.indexOf('ステーキング報酬') >= 0,
       hasNBonus: text.indexOf('N BONUS') >= 0,
@@ -601,14 +644,14 @@ try {
         ? pfGetBitsyncProfitBreakdown(2026, 9) : null
     };
   });
-  assert('BITSYNC detail 4 profit labels', detailLabels.hasVault && detailLabels.hasVBonus &&
-    detailLabels.hasStaking && detailLabels.hasNBonus, JSON.stringify(detailLabels));
+  assert('BITSYNC detail 5 profit labels', detailLabels.hasVault && detailLabels.hasVaultPoint &&
+    detailLabels.hasStaking && detailLabels.hasNBonus && detailLabels.hasVBonus, JSON.stringify(detailLabels));
   assert('BITSYNC detail principal section', detailLabels.hasPrincipal, JSON.stringify(detailLabels));
   assert('BITSYNC detail month chart section', detailLabels.hasMonthChart && detailLabels.hasPie, JSON.stringify(detailLabels));
   assert('BITSYNC detail NFT purchase $4500', detailUi.bd && detailUi.bd.nftPurchaseUsd === 4500, JSON.stringify(detailUi.bd));
   assert('BITSYNC detail personal operating $7500', detailUi.bd && detailUi.bd.personalOperatingUsd === 7500, JSON.stringify(detailUi.bd));
-  assert('BITSYNC detail segments are 4', detailLabels.bd && detailLabels.bd.chartSegments &&
-    detailLabels.bd.chartSegments.length === 4, JSON.stringify(detailLabels.bd && detailLabels.bd.chartSegments));
+  assert('BITSYNC detail segments are 5', detailLabels.bd && detailLabels.bd.chartSegments &&
+    detailLabels.bd.chartSegments.length === 5, JSON.stringify(detailLabels.bd && detailLabels.bd.chartSegments));
 
   const themeColors = await page.evaluate(() => {
     let cardBorder = '';
