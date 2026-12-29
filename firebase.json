@@ -3,15 +3,26 @@
     "public": ".",
     "ignore": [
       "firebase.json",
+      ".firebaserc",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "package.json",
+      "package-lock.json",
+      "*.md",
+      "*.hub",
       "**/.*",
+      ".*/**",
+      "**/.*/**",
       "**/node_modules/**",
       "docs/**",
       "merge-output/**",
       "merge-input/**",
       "scripts/**",
       "tools/**",
-      "*.md",
-      "*.hub"
+      "tmp/**",
+      "local/**",
+      "*creds*.json",
+      "*service-account*.json"
     ],
     "headers": [
       {
